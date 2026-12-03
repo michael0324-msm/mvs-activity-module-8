@@ -3,6 +3,7 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 const connectDatabase = require("./config/database");
 const studentRoutes = require("./routes/studentRoutes");
+const teacherRoutes = require("./routes/teacherRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -20,6 +21,10 @@ app.use("/api/students", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
 }, studentRoutes);
+app.use("/api/teachers", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+}, teacherRoutes);
 
 app.use((req, res) => {
     res.status(404).json({ message: "Route not found." });

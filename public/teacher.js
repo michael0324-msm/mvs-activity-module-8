@@ -1,5 +1,5 @@
 const list = document.querySelector("#list");
-const form = document.querySelector("#student-form");
+const form = document.querySelector("#teacher-form");
 const submitButton = form.querySelector("button[type=submit]");
 const search = document.querySelector("#search");
 const status = document.querySelector("#status");
@@ -8,35 +8,35 @@ const paginationControls = document.querySelector("#pagination");
 const previousPage = document.querySelector("#previous");
 const nextPage = document.querySelector("#next");
 const pageInfo = document.querySelector("#page-info");
-const api = "/api/students";
-let pagination = { page: 1, totalPages: 1, totalStudents: 0 };
+const api = "/api/teachers";
+let pagination = { page: 1, totalPages: 1, totalTeachers: 0 };
 
 async function load(page = pagination.page) {
     status.textContent = "";
     const parameters = new URLSearchParams({ page, limit: 10 });
-    const studentId = search.value.trim();
-    if (studentId) parameters.set("studentId", studentId);
+    const teacherId = search.value.trim();
+    if (teacherId) parameters.set("teacherId", teacherId);
 
     const response = await fetch(`${api}?${parameters}`, { cache: "no-store" });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Could not load students.");
+    if (!response.ok) throw new Error(data.message || "Could not load teachers.");
 
     pagination = data.pagination;
-    render(data.students);
+    render(data.teachers);
 }
 
-function render(students) {
+function render(teachers) {
     list.replaceChildren();
-    empty.hidden = students.length > 0;
-    empty.textContent = search.value.trim() ? "No student matches that ID." : "No students enrolled yet.";
-    paginationControls.hidden = pagination.totalStudents === 0;
+    empty.hidden = teachers.length > 0;
+    empty.textContent = search.value.trim() ? "No teacher matches that ID." : "No teachers added yet.";
+    paginationControls.hidden = pagination.totalTeachers === 0;
     pageInfo.textContent = `Page ${pagination.page} of ${pagination.totalPages}`;
     previousPage.disabled = pagination.page <= 1;
     nextPage.disabled = pagination.page >= pagination.totalPages;
 
-    for (const student of students) {
+    for (const teacher of teachers) {
         const row = document.createElement("tr");
-        for (const value of [student.studentId || "Not assigned", student.name, student.email, student.course, `Year ${student.yearLevel}`]) {
+        for (const value of [teacher.teacherId, teacher.name, teacher.email, teacher.course]) {
             const cell = document.createElement("td");
             cell.textContent = value;
             row.append(cell);
@@ -65,10 +65,10 @@ form.onsubmit = async event => {
             body: JSON.stringify(Object.fromEntries(new FormData(form)))
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Could not add student.");
+        if (!response.ok) throw new Error(data.message || "Could not add teacher.");
 
         form.reset();
-        status.textContent = "Student added successfully.";
+        status.textContent = "Teacher added successfully.";
         await load(1);
     } catch (error) {
         showError(error);
