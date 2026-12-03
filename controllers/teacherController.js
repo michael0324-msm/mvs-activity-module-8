@@ -5,6 +5,11 @@ function getTeacherData(body) {
     return { teacherId, name, email, course };
 }
 
+function getTeacherUpdateData(body) {
+    const { name, email, course } = body;
+    return { name, email, course };
+}
+
 function getPositiveNumber(value, defaultValue, maximum) {
     const number = Number.parseInt(value, 10);
     if (!Number.isInteger(number) || number < 1) return defaultValue;
@@ -46,7 +51,7 @@ async function updateTeacher(req, res, next) {
     try {
         const teacher = await Teacher.findByIdAndUpdate(
             req.params.id,
-            getTeacherData(req.body),
+            getTeacherUpdateData(req.body),
             { new: true, runValidators: true }
         );
         if (!teacher) return res.status(404).json({ message: "Teacher not found." });

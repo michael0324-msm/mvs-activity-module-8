@@ -64,6 +64,7 @@ function render(teachers) {
 function beginEdit(teacher) {
     editingTeacherId = teacher._id;
     form.teacherId.value = teacher.teacherId;
+    form.teacherId.readOnly = true;
     form.name.value = teacher.name;
     form.email.value = teacher.email;
     form.course.value = teacher.course;
@@ -76,6 +77,7 @@ function beginEdit(teacher) {
 function resetForm() {
     editingTeacherId = null;
     form.reset();
+    form.teacherId.readOnly = false;
     formTitle.textContent = "Add a teacher";
     submitButton.textContent = "Add teacher";
     cancelEdit.hidden = true;
