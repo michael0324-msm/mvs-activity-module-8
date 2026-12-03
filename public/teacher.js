@@ -1,6 +1,8 @@
 const list = document.querySelector("#list");
 const form = document.querySelector("#teacher-form");
-const submitButton = form.querySelector("button[type=submit]");
+const formTitle = document.querySelector("#form-title");
+const submitButton = document.querySelector("#submit-button");
+const cancelEdit = document.querySelector("#cancel-edit");
 const search = document.querySelector("#search");
 const status = document.querySelector("#status");
 const empty = document.querySelector("#empty");
@@ -10,6 +12,7 @@ const nextPage = document.querySelector("#next");
 const pageInfo = document.querySelector("#page-info");
 const api = "/api/teachers";
 let pagination = { page: 1, totalPages: 1, totalTeachers: 0 };
+let editingTeacherId = null;
 
 async function load(page = pagination.page) {
     status.textContent = "";
@@ -41,7 +44,57 @@ function render(teachers) {
             cell.textContent = value;
             row.append(cell);
         }
+
+        const actions = document.createElement("td");
+        actions.className = "actions";
+        const editButton = document.createElement("button");
+        editButton.className = "edit-button";
+        editButton.textContent = "Edit";
+        editButton.onclick = () => beginEdit(teacher);
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.onclick = () => removeTeacher(teacher);
+        actions.append(editButton, deleteButton);
+        row.append(actions);
         list.append(row);
+    }
+}
+
+function beginEdit(teacher) {
+    editingTeacherId = teacher._id;
+    form.teacherId.value = teacher.teacherId;
+    form.name.value = teacher.name;
+    form.email.value = teacher.email;
+    form.course.value = teacher.course;
+    formTitle.textContent = "Edit teacher";
+    submitButton.textContent = "Save changes";
+    cancelEdit.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function resetForm() {
+    editingTeacherId = null;
+    form.reset();
+    formTitle.textContent = "Add a teacher";
+    submitButton.textContent = "Add teacher";
+    cancelEdit.hidden = true;
+}
+
+async function removeTeacher(teacher) {
+    const confirmed = window.confirm(`Delete ${teacher.name} (Teacher ID: ${teacher.teacherId})? This cannot be undone.`);
+    if (!confirmed) return;
+
+    try {
+        const response = await fetch(`${api}/${teacher._id}`, { method: "DELETE", cache: "no-store" });
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.message || "Could not delete teacher.");
+        }
+        status.textContent = "Teacher deleted successfully.";
+        await load(1);
+    } catch (error) {
+        showError(error);
     }
 }
 
@@ -52,23 +105,25 @@ function showError(error) {
 search.oninput = () => load(1).catch(showError);
 previousPage.onclick = () => load(pagination.page - 1).catch(showError);
 nextPage.onclick = () => load(pagination.page + 1).catch(showError);
+cancelEdit.onclick = resetForm;
 form.onsubmit = async event => {
     event.preventDefault();
     submitButton.disabled = true;
     status.textContent = "";
+    const isEditing = Boolean(editingTeacherId);
 
     try {
-        const response = await fetch(api, {
-            method: "POST",
+        const response = await fetch(isEditing ? `${api}/${editingTeacherId}` : api, {
+            method: isEditing ? "PUT" : "POST",
             cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(Object.fromEntries(new FormData(form)))
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Could not add teacher.");
+        if (!response.ok) throw new Error(data.message || "Could not save teacher.");
 
-        form.reset();
-        status.textContent = "Teacher added successfully.";
+        resetForm();
+        status.textContent = isEditing ? "Teacher updated successfully." : "Teacher added successfully.";
         await load(1);
     } catch (error) {
         showError(error);
@@ -76,4 +131,5 @@ form.onsubmit = async event => {
         submitButton.disabled = false;
     }
 };
+
 load().catch(showError);

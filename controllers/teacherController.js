@@ -42,4 +42,28 @@ async function createTeacher(req, res, next) {
     }
 }
 
-module.exports = { getTeachers, createTeacher };
+async function updateTeacher(req, res, next) {
+    try {
+        const teacher = await Teacher.findByIdAndUpdate(
+            req.params.id,
+            getTeacherData(req.body),
+            { new: true, runValidators: true }
+        );
+        if (!teacher) return res.status(404).json({ message: "Teacher not found." });
+        res.json({ message: "Teacher updated successfully.", teacher });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function deleteTeacher(req, res, next) {
+    try {
+        const teacher = await Teacher.findByIdAndDelete(req.params.id);
+        if (!teacher) return res.status(404).json({ message: "Teacher not found." });
+        res.status(204).end();
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports = { getTeachers, createTeacher, updateTeacher, deleteTeacher };
